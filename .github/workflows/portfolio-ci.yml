@@ -1,0 +1,39 @@
+name: Portfolio CI
+on:
+  push:
+    paths:
+      - 'projects/**'
+      - '.github/workflows/portfolio-ci.yml'
+  pull_request:
+    paths:
+      - 'projects/**'
+      - '.github/workflows/portfolio-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkout-lab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/checkout-reliability-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+  agent-gateway:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/agent-tool-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: npm run evaluate
