@@ -2,21 +2,40 @@
 
 **Software engineer · TypeScript, React & Node.js · AI-enabled developer tooling**
 
-Based in Metro Vancouver, Canada. I build web applications, API integrations, and user-facing workflows, with an interest in reliable systems, AI engineering, and developer productivity.
+Metro Vancouver, Canada · Open to software engineering, senior frontend, full-stack and AI-focused engineering opportunities.
 
-### Technical focus
+I build web applications, API integrations and user-facing workflows, with a focus on reliable systems, developer productivity and practical AI integration.
+
+## Featured portfolio
+
+| Project | What it demonstrates |
+| --- | --- |
+| [**Checkout reliability lab**](https://github.com/qartheeq/qartheeq/tree/master/projects/checkout-reliability-lab) | React + TypeScript/Node.js experiment in ambiguous checkout failures, idempotency, safe retries, reconciliation, and event telemetry. |
+| [**Agent tool gateway**](https://github.com/qartheeq/qartheeq/tree/master/projects/agent-tool-gateway) | TypeScript agent policy engine, human approval boundary, MCP stdio transport experiment, audit logs, and deterministic policy evaluations. |
+| [**Beam stress simulation**](https://github.com/qartheeq/beam-stress-simulation) | Educational Python pipeline for geometry, meshing, numerical analysis, and visualization. |
+
+The two new labs use synthetic data and are AI-assisted portfolio prototypes. Reproducible instructions, design trade-offs and tests are included in their project READMEs.
+
+## Technical focus
 
 - **Frontend:** React, Next.js, TypeScript, Redux Toolkit, accessible and responsive interfaces
 - **Backend & platform:** Node.js, REST APIs, Azure, CI/CD, automated testing and production troubleshooting
 - **AI engineering:** OCR integrations, coding agents, MCP, evaluation and human-in-the-loop workflows
 
-### Selected work
+## What I'm exploring
 
-- [Beam stress simulation](https://github.com/qartheeq/beam-stress-simulation) — educational Python pipeline for geometry, meshing, numerical analysis and visualization.
-- [React / MERN blog](https://github.com/qartheeq/mern_blog) — earlier full-stack learning project.
+- Reliable ecommerce workflows and resilient API integrations
+- Agent evaluation, human approval, and observability
+- Accessible user experiences backed by measurable engineering quality
 
-### Current interests
+Earlier learning project: [React / MERN blog](https://github.com/qartheeq/mern_blog).
 
-Reliable ecommerce workflows, practical AI integrations, agent evaluation and observability.
+### Reproduce the labs
 
-Open to software engineering, senior frontend, full-stack and AI-focused engineering opportunities in Metro Vancouver and remote roles.
+Clone this repository and follow the instructions in each project folder.
+```bash
+git clone https://github.com/qartheeq/qartheeq.git
+cd qartheeq/projects/agent-tool-gateway
+npm test
+npm run evaluate
+```
