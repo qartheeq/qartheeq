@@ -6,6 +6,8 @@ Metro Vancouver, Canada · Open to software engineering, senior frontend, full-s
 
 I build web applications, API integrations and user-facing workflows, with a focus on reliable systems, developer productivity and practical AI integration.
 
+[![Portfolio CI](https://github.com/qartheeq/qartheeq/actions/workflows/portfolio-ci.yml/badge.svg)](https://github.com/qartheeq/qartheeq/actions/workflows/portfolio-ci.yml)
+
 ## Featured portfolio
 
 | Project | What it demonstrates |
@@ -14,7 +16,7 @@ I build web applications, API integrations and user-facing workflows, with a foc
 | [**Agent tool gateway**](https://github.com/qartheeq/qartheeq/tree/master/projects/agent-tool-gateway) | TypeScript agent policy engine, human approval boundary, MCP stdio transport experiment, audit logs, and deterministic policy evaluations. |
 | [**Beam stress simulation**](https://github.com/qartheeq/beam-stress-simulation) | Educational Python pipeline for geometry, meshing, numerical analysis, and visualization. |
 
-The two new labs use synthetic data and are AI-assisted portfolio prototypes. Reproducible instructions, design trade-offs and tests are included in their project READMEs.
+The two new labs use synthetic data and are AI-assisted portfolio prototypes. Reproducible instructions, design trade-offs and automated checks are included in their project READMEs. [Continuous integration](https://github.com/qartheeq/qartheeq/actions) checks the checkout lab's tests and production build, and the agent gateway's tests and policy evaluations.
 
 ## Technical focus
 
