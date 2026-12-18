@@ -12,7 +12,7 @@ I build web applications, API integrations and user-facing workflows, with a foc
 
 | Project | What it demonstrates |
 | --- | --- |
-| [**Checkout reliability lab**](https://github.com/qartheeq/qartheeq/tree/master/projects/checkout-reliability-lab) | React + TypeScript/Node.js experiment in ambiguous checkout failures, idempotency, safe retries, reconciliation, and event telemetry. |
+| [**Checkout reliability lab**](https://github.com/qartheeq/qartheeq/tree/master/projects/checkout-reliability-lab) | React + TypeScript/Node.js experiment in ambiguous checkout failures, durable SQLite idempotency, cross-process retries, restart recovery and event telemetry. |
 | [**Agent tool gateway**](https://github.com/qartheeq/qartheeq/tree/master/projects/agent-tool-gateway) | TypeScript agent policy engine, human approval boundary, MCP stdio transport experiment, audit logs, and deterministic policy evaluations. |
 | [**Beam stress simulation**](https://github.com/qartheeq/beam-stress-simulation) | Educational Python pipeline for geometry, meshing, numerical analysis, and visualization. |
 

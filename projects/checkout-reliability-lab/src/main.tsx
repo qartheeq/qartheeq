@@ -70,11 +70,11 @@ function App() {
         <div className="actions"><button disabled={busy || !catalogue.length || quantity < 1 || quantity > 10 || !Number.isInteger(quantity)} onClick={() => action('submit')}>{busy ? 'Working…' : attempted ? 'Retry same request' : 'Submit order'}</button><button className="secondary" disabled={busy || !attempted} onClick={() => action('lookup')}>Check status</button><button className="quiet" disabled={busy} onClick={reset}>New attempt</button></div>
         <div className="result" role="status" aria-live="polite"><strong>{status}</strong>{order && <div><code>{order.id}</code><p>{order.quantity} × {order.sku} · {money(order.amountCents)}</p></div>}</div>
       </section>
-      <section className="panel trace"><h2>Event trace</h2><p>Latest events across the local process. The same key must not create a second order.</p>
+      <section className="panel trace"><h2>Event trace</h2><p>Latest 100 events in the local database. The same key must not create a second order.</p>
         {telemetry.events.length ? <ol>{telemetry.events.map(e => <li key={e.id}><div><span className={'pill ' + e.outcome}>{e.outcome}</span><time dateTime={e.at}>{new Date(e.at).toLocaleTimeString()}</time></div><code>{e.key}</code></li>)}</ol> : <div className="empty">No requests recorded. Choose a scenario to begin.</div>}
       </section>
     </div>
-    <footer>Local prototype · In-memory data resets when the API restarts · No real payments</footer>
+    <footer>Local prototype · SQLite persistence by default · No real payments</footer>
   </main>;
 }
 createRoot(document.getElementById('root')!).render(<App />);
