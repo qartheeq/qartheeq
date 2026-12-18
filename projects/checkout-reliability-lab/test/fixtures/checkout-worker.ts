@@ -12,5 +12,5 @@ process.once('message', () => {
   }
   const result = engine.checkout('shared-checkout-key', { sku: 'mug', quantity: 1 }, 'healthy');
   engine.close();
-  process.send!(result, () => process.disconnect!());
+  process.send!(result, undefined, undefined, () => process.disconnect!());
 });
