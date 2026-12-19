@@ -1,0 +1,21 @@
+{
+  "name": "proofgate-assurance-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "demo": "node src/demo.ts",
+    "evaluate": "node src/evaluate.ts",
+    "plan": "node src/cli.ts plan",
+    "gate": "node src/cli.ts gate",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

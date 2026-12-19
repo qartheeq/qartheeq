@@ -4,7 +4,7 @@
 
 Metro Vancouver, Canada · Open to software engineering, senior frontend, full-stack and AI-focused engineering opportunities.
 
-I build web applications, API integrations and user-facing workflows, with a focus on reliable systems, developer productivity and practical AI integration.
+I build web applications, API integrations and user-facing workflows. My portfolio explores **the engineering problems created by the adoption of AI**: trustworthy changes, measurable reliability, and safe automation.
 
 [![Portfolio CI](https://github.com/qartheeq/qartheeq/actions/workflows/portfolio-ci.yml/badge.svg)](https://github.com/qartheeq/qartheeq/actions/workflows/portfolio-ci.yml)
 
@@ -12,11 +12,12 @@ I build web applications, API integrations and user-facing workflows, with a foc
 
 | Project | What it demonstrates |
 | --- | --- |
+| [**ProofGate — revision-bound change assurance**](https://github.com/qartheeq/qartheeq/tree/master/projects/proofgate) | Evidence-driven AI code release decisions: real Git diff analysis, risk-targeted checks, signed revision-bound receipts, role separation and adversarial evaluations. |
 | [**Checkout reliability lab**](https://github.com/qartheeq/qartheeq/tree/master/projects/checkout-reliability-lab) | React + TypeScript/Node.js experiment in ambiguous checkout failures, durable SQLite idempotency, cross-process retries, restart recovery and event telemetry. |
 | [**Agent tool gateway**](https://github.com/qartheeq/qartheeq/tree/master/projects/agent-tool-gateway) | TypeScript agent policy engine, human approval boundary, MCP stdio transport experiment, audit logs, and deterministic policy evaluations. |
 | [**Beam stress simulation**](https://github.com/qartheeq/beam-stress-simulation) | Educational Python pipeline for geometry, meshing, numerical analysis, and visualization. |
 
-The two new labs use synthetic data and are AI-assisted portfolio prototypes. Reproducible instructions, design trade-offs and automated checks are included in their project READMEs. [Continuous integration](https://github.com/qartheeq/qartheeq/actions) checks the checkout lab's tests and production build, and the agent gateway's tests and policy evaluations.
+The portfolio labs use synthetic data and are AI-assisted portfolio prototypes. Reproducible instructions, design trade-offs and automated checks are included in their project READMEs. [Continuous integration](https://github.com/qartheeq/qartheeq/actions) checks the checkout lab's tests and production build, the agent gateway's tests and policy evaluations, and ProofGate's tests and evaluation matrix.
 
 ## Technical focus
 
@@ -27,7 +28,7 @@ The two new labs use synthetic data and are AI-assisted portfolio prototypes. Re
 ## What I'm exploring
 
 - Reliable ecommerce workflows and resilient API integrations
-- Agent evaluation, human approval, and observability
+- Agent evaluation, evidence-driven release decisions, human approval, and observability
 - Accessible user experiences backed by measurable engineering quality
 
 Earlier learning project: [React / MERN blog](https://github.com/qartheeq/mern_blog).
