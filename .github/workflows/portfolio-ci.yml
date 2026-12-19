@@ -18,8 +18,8 @@ jobs:
       run:
         working-directory: projects/checkout-reliability-lab
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: npm install --no-audit --no-fund
@@ -31,8 +31,8 @@ jobs:
       run:
         working-directory: projects/agent-tool-gateway
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: npm test
@@ -45,14 +45,18 @@ jobs:
       run:
         working-directory: projects/proofgate
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: npm test
       - run: npm run evaluate
+      - name: Validate the PR policy against a real Git range
+        run: |
+          node scripts/inspect-pr.ts "$(git rev-parse HEAD^)" "$GITHUB_SHA"
 
   control-center:
     runs-on: ubuntu-latest
@@ -63,10 +67,10 @@ jobs:
       run:
         working-directory: projects/proofgate
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - run: npm install --no-audit --no-fund
@@ -74,7 +78,12 @@ jobs:
       - run: npm run build
       - run: npm run demo:html
       - run: npm run test:ui
-      - uses: actions/upload-artifact@v4
+      - name: Prepare a review patch for the initial public dependency lock and dashboard screenshot
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/proofgate-control-center'
+        run: |
+          git diff --no-index -- /dev/null package-lock.json || test "$?" = 1
+          git diff --no-index --binary -- /dev/null dist/desktop.png || test "$?" = 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: proofgate-review
@@ -87,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: docker build -t proofgate:ci projects/proofgate
@@ -98,6 +107,11 @@ jobs:
           docker run -d --name proofgate -p 127.0.0.1:3100:3000 proofgate:ci
           trap 'docker logs proofgate; docker rm -f proofgate' EXIT
           test "$(docker exec proofgate id -u)" != 0
-          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3100/api/health
+          curl -fsS --retry 12 --retry-delay 1 --retry-all-errors --max-time 5 \
+            http://127.0.0.1:3100/api/health -o /tmp/health.json
+          jq -e '.service=="proofgate" and .status=="ok"' /tmp/health.json
+          curl -fsS -H 'Content-Type: application/json' \
+            --data '{"mode":"demo","scenario":"unsafe","choice":"approve"}' \
+            http://127.0.0.1:3100/api/center | jq -e '.result.outcome=="Blocked"'
           curl -fsS http://127.0.0.1:3100/ -o /tmp/proofgate.html
           grep -Fq 'Release blocked' /tmp/proofgate.html
