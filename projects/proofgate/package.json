@@ -21,7 +21,8 @@
     "test:ui": "node scripts/browser.mjs",
     "test:core": "node --test test/cli.test.ts test/proofgate.test.ts",
     "precheck": "node scripts/prepare.ts",
-    "postbuild": "node scripts/static.ts"
+    "postbuild": "node scripts/static.ts",
+    "trace:gateway": "node scripts/gateway-trace.ts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

@@ -1,3 +1,4 @@
+import { GatewayTrace } from './GatewayTrace.tsx';
 import { useState } from 'react';
 import {
   ShieldCheck,
@@ -226,7 +227,10 @@ export function Center({
                   seeTrace={() => go('Agent trace')}
                 />
               ) : tab === 'Agent trace' ? (
-                <Trace data={trace} />
+                <div className="stack">
+                  <Trace data={trace} />
+                  <GatewayTrace />
+                </div>
               ) : (
                 <History
                   runs={runs}

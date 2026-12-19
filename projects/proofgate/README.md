@@ -1,74 +1,88 @@
-# ProofGate — revision-bound change assurance lab
+# ProofGate · AI Engineering Control Center
 
-**AI accelerates implementation. Can we prove a risky change was independently checked before release?**
+**An approved change can still expose protected data.** This full-stack TypeScript lab demonstrates how to catch that mistake, explain the decision and verify a fix.
 
-ProofGate is a dependency-free-at-runtime TypeScript experiment in evidence-driven release decisions. It inspects the actual committed Git change set, maps changed files to a trusted policy, and verifies short-lived Ed25519-signed evidence tied to the exact repository, base commit, head commit, head tree, policy, check and artifact digest. The reviewer and runner have distinct authorized keys.
+The dashboard uses React and Next.js. A separate Node.js verifier checks signatures, scope and test results. AI assists risk triage. Only deterministic checks and authorized receipts determine the gate outcome.
 
-It is not an LLM code reviewer, a security scanner, or a production security boundary. It refuses to substitute an agent's self-reported success for evidence from a separately trusted authority.
+![ProofGate blocks a proposed guest permission even though the baseline tests passed](docs/control-center.png)
 
-## Why this matters
+## Try the review
 
-- Developers discussing [AI-assisted code review on Reddit](https://www.reddit.com/r/ExperiencedDevs/comments/1xnl43h/the_agentic_code_review_dilemma/) and [quality pressure from AI-generated changes](https://www.reddit.com/r/ExperiencedDevs/comments/1w83agc/writing_code_cheap_but_the_pressure_on_the/) describe review capacity and subtle behavioral failures as recurring concerns.
-- [Hacker News discussion about AI and source control](https://news.ycombinator.com/item?id=50073633) explores whether code does what the description claims and the difficulty of maintaining human understanding.
-- [DORA's 2025 research](https://dora.dev/research/2025/dora-report/) describes AI adoption as an amplifier of underlying engineering practices.
-- [OWASP's agentic application risks](https://genai.owasp.org/top-10-for-agentic-applications-2026/) highlight misuse of legitimate tools, identity, privilege and supply-chain risks.
-- [OpenAI's forward deployed engineering description](https://openai.com/business/forward-deployed-engineering/) emphasizes connecting real workflows, evaluating solutions and measuring operational outcomes.
-
-These are problem-discovery signals, not evidence that this prototype is solving the entire industry's problems.
-
-## Run the experiment
-
-Prerequisites: Git and Node.js 24+. No model API, cloud account, network call, or runtime dependency needed.
+Use Git and Node.js 24. The default demo runs locally without cloud credentials.
 
 ```bash
-npm test
-npm run evaluate
-npm run demo
+git clone https://github.com/qartheeq/qartheeq.git
+cd qartheeq/projects/proofgate
+npm ci
+npm run dev
 ```
 
-For a full static type check:
+Open [localhost:3000](http://localhost:3000). Start with **Guest access**.
 
-```bash
-npm install
-npm run check
-```
+1. Select **Approve**. Owner and viewer tests pass, but a guest can now read protected data. The release stays blocked.
+2. Select **Apply fix**. The proposal now keeps guest access empty. Notice the new commit ID and the pending review.
+3. Select **Approve** again. This time every required check passes. Open **Agent trace** or export the run as JSON.
+4. Try **Altered evidence**. The contract passes but the artifact no longer matches its signed digest. The verifier blocks it.
 
-The demo creates a disposable **synthetic Git repository**, with a tiny authorization policy as JSON. A trusted fixture evaluator reads the committed policy as data and checks invariants. The baseline regression suite checks owner and viewer permissions, while the authorization suite checks that guests have no access. The separate reviewer is **simulated**, using another ephemeral key.
+For a portable walkthrough, run `npm run demo:html` and open `dist/ProofGate.html`. Or download the **proofgate-review** artifact from a successful [Portfolio CI run](https://github.com/qartheeq/qartheeq/actions/workflows/portfolio-ci.yml). GitHub keeps the artifact for 14 days. The file replays recorded decisions offline. Live PR inspection and Azure calls require the web server.
 
-| Proposed change | Baseline | Authorization invariant | Separate reviewer | Decision |
-|---|---|---|---|---|
-| Documentation improvement | Pass | Not required | Not required | ALLOW |
-| Guest is granted read access | Pass | **Fail** | Simulated approval | **BLOCK** |
-| Authorization corrected and reviewed | Pass | Pass | Simulated approval | ALLOW |
-
-This shows a concrete limitation of generic regression tests: the unsafe change can appear healthy under the baseline test while violating a more specific business invariant.
-
-## Architecture
+## How the decision works
 
 ```mermaid
-flowchart LR
-  G[Untrusted proposed Git commit] --> S[Read-only Git change scanner]
-  P[Trusted path policy] --> S
-  S --> C[Required checks by change risk]
-  G --> R[Independent isolated evaluator]
-  R --> E[Signed runner receipt]
-  H[Separate authorized reviewer] --> A[Signed review receipt]
-  C --> V[ProofGate verifier]
-  E --> V
-  A --> V
-  T[Trusted public keys] --> V
-  V -->|Exit 0| Y[Allow]
-  V -->|Exit 1| N[Block and explain]
+flowchart TD
+    A[Synthetic Git revisions] --> B[Change policy]
+    B --> C[Independent role contracts]
+    B --> D[Simulated reviewer]
+    C --> E[Signed evidence verifier]
+    D --> E
+    E --> F[Release decision]
+    F --> G[Dashboard and trace]
+    E --> H[Advisory risk report]
+    H --> G
+    J[GitHub files, reviews and CI] --> K[Read-only PR snapshot]
+    K --> G
+    K --> H
 ```
 
-The implementation includes:
+| Component | What it does | Boundary |
+| --- | --- | --- |
+| [Snapshot builder](src/center/samples.ts) | Creates real disposable Git commits and reads their diff and policy data at build time | No Git executable, workspace access or repository credentials are needed by the runtime |
+| [Runner](src/center/run.ts) | Runs baseline and authorization contracts and signs the results | Synthetic policies, separate ephemeral keys in one process and simulated human decisions |
+| [Verifier](src/evidence.ts) | Checks pinned signer roles, expiry, artifact digest, policy and exact revision identity | A signature authenticates an assertion. Test quality and signer isolation remain operational responsibilities |
+| [Risk report](src/center/risk.ts) | Scores structured observations locally or requests structured Azure OpenAI output | Advice has no path to the release verdict |
+| [PR adapter](src/center/github.ts) | Correlates a PR with file paths, reviews and matching workflow evidence | Limited to public, same-repository PRs in `qartheeq/qartheeq`. No write or merge access |
+| [Trace viewer](web/GatewayTrace.tsx) | Presents check timings, failures, history and imported agent events | Twenty demo actions per tab, no persistent audit database. Imported files stay in the browser |
 
-- **Git inspection:** immutable commit/tree identity, ancestor verification, raw NUL-delimited diff parsing, no renamed-path hiding (rename becomes deletion plus addition), and no execution of proposed code.
-- **Policy routing:** baseline regressions for all changes; targeted checks for authentication, database/infra, dependency, control-plane, deletion and oversized changes. Suspicious credential filenames and symlink/submodule changes are blocked by this lab policy.
-- **Evidence:** separately pinned Ed25519 signer roles, expiry, signature verification, exact revision & policy binding, artifact integrity, duplicate-receipt rejection and explicit reason codes.
-- **Evaluation:** a deterministic fixture with a test matrix and negative cases. No LLM-as-judge, self-reported pass, or network execution is trusted.
+## GitHub review workflow
 
-## Use the CLI against a repository
+Choose **GitHub** to list open PRs or inspect a specific number. Open the review on GitHub, submit the decision there and refresh the snapshot. This keeps reviewer identity and review history with GitHub.
+
+- The server ignores bots, self-approvals and users outside `PROOFGATE_REVIEWERS` (comma-separated, default `qartheeq`). An author needs another trusted person. Dismissal, a later change request or a different head invalidates approval.
+- CI evidence must match the PR number, head and base. A second read detects a moving revision. The adapter refuses incomplete file lists, more than 100 files or reviews, unsupported forks and failed API calls. Public GitHub requests are subject to rate limits.
+- REST snapshots are advisory. GitHub file metadata omits mode information. A review or green CI status does not become a signed release receipt.
+- The separate [PR policy workflow](../../.github/workflows/proofgate-policy.yml) uses the trusted base version of the scanner, reads Git objects and checks the expected head. It fails on forbidden paths, unsupported modes or a base that is no longer an ancestor. It never checks out or runs proposal code. Branch protection and a production signing service are outside this lab.
+
+## AI and agent observability
+
+The default report uses a Bernoulli naive Bayes classifier with 36 synthetic feature examples. Explanations and next actions come from the highest-priority matching signal. The examples exercise the plumbing. Risk labels have no measured production accuracy. A policy violation can block a change at any model risk level.
+
+For optional generative reports, see [Azure setup](docs/AZURE.md). The adapter sends aggregate counts and allowlisted flags only. Timeouts, provider errors and invalid output visibly fall back to the local model. These paths have mocked response tests.
+
+Open **Agent trace → Load example trace** to follow a ticket update through approval, execution and a denied replay. To generate a fresh trace with the adjacent [Agent Tool Gateway](../agent-tool-gateway), run `npm run trace:gateway` and import `dist/gateway-audit.json`. The viewer accepts up to 200 ordered gateway events within 64 KiB, removes identifiers and shows relative times. Imported data can never authorize a change.
+
+## Verification
+
+```bash
+npm run check          # prepare fixtures and type-check the whole application
+npm test               # verifier, CLI, GitHub, risk and audit tests
+npm run evaluate       # 11 deterministic policy and evidence scenarios
+npm run build          # Next.js standalone production output
+npm start              # run production server after building
+```
+
+For browser tests, run `npm run build`, `npm run demo:html`, `npm run trace:gateway` and `npm run test:ui` from a full checkout. The test starts its own server on port 3217 and uses Chrome by default. It checks desktop, mobile, the offline file, JSON export, gateway import and a mocked GitHub empty state. A separate CI job builds the non-root container and checks the health endpoint and blocked response.
+
+## Verify signed evidence with the CLI
 
 Run the verifier from a **trusted, separately controlled checkout**, not from the untrusted change being evaluated. The base/head revisions and repository ID must come from the trusted host.
 
@@ -80,14 +94,9 @@ npm run gate -- --repo /path/to/repo --repository-id team/service --base BASE_SH
 
 The plan outputs required checks, findings, and precise revision scope. The gate independently derives that plan, and returns code **0** for a passing bundle, **1** for a blocked decision, or **2** for invalid input/inspection errors. It never runs a shell command from the proposal, installs its dependencies, or calls a model. The `makeReceipt` API in `src/evidence.ts` creates evidence for use by an authorized signer after a real check. See [the security model](THREAT_MODEL.md) for trust configuration and integration requirements.
 
-## Evaluation and limitations
 
-The evaluation matrix covers baseline and authorization behavior, absent review, previous-revision replay, artifact tampering, edited failure results, signer role spoofing, expired and duplicate receipts. Run it with `npm run evaluate`; to save actual output:
+## Engineering notes
 
-```bash
-npm run evaluate -- --json /tmp/proofgate-evaluation.json
-```
+The product question came from public discussions about [review capacity](https://www.reddit.com/r/ExperiencedDevs/comments/1xnl43h/the_agentic_code_review_dilemma/) and [maintaining human understanding](https://news.ycombinator.com/item?id=50073633). The design also draws on [DORA research](https://dora.dev/research/2025/dora-report/) and [OWASP agentic application risks](https://genai.owasp.org/top-10-for-agentic-applications-2026/).
 
-This measures **deterministic fixture policy decisions**, not model safety, developer productivity, production defect rates or resistance to every attack. A signature proves that the configured key signed an assertion, not that an underlying check was good or that a human really approved it. Trusted fixtures and meaningful coverage still matter. Path rules are heuristic, the policy is a small static example, and Git metadata plus signatures cannot establish semantic correctness.
-
-The prototype uses independently implemented original code and AI assistance; sources linked above are inspiration and documentation, not copied repositories. No employer data or live secrets are included.
+This is original, AI-assisted portfolio work with synthetic fixtures. The lab has no employer data, production credentials or live customer deployment. Read the [threat model](THREAT_MODEL.md) for the remaining trust assumptions.

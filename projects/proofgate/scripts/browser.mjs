@@ -90,6 +90,12 @@ try {
     const downloaded = page.waitForEvent('download');
     await button('Export JSON').click();
     assert.match((await downloaded).suggestedFilename(), /^proofgate-.*\.json$/);
+    await button('Load example trace').click();
+    await page.getByText('5 events · 1 denied · Gateway demo').waitFor();
+    await button('Clear trace').click();
+    await page.getByLabel('Gateway audit JSON').setInputFiles('dist/gateway-audit.json');
+    await page.getByText('5 events · 1 denied · Local file').waitFor();
+    await checkWidth();
     await choose('Run history');
     await heading('Demo evaluations');
     await choose('Altered evidence');

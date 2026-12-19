@@ -1031,3 +1031,32 @@ input {
     transition: none !important;
   }
 }
+.audit p,
+.audit label,
+.audit > .line,
+.tableWrap {
+  margin-top: 14px;
+}
+.audit input {
+  min-width: 0;
+  max-width: 100%;
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.audit table {
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 530px;
+  width: 100%;
+  font-size: 13px;
+}
+.audit th,
+.audit td {
+  border-top: 1px solid var(--rule);
+  padding: 10px 12px;
+}
+.audit th {
+  color: var(--muted);
+  font-weight: 600;
+}
