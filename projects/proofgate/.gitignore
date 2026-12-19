@@ -5,3 +5,8 @@ node_modules/
 *.key
 proofgate-evidence.json
 proofgate-trust.json
+.next/
+*.tsbuildinfo
+next-env.d.ts
+dist/
+generated/

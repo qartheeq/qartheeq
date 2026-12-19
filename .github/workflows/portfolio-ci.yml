@@ -40,15 +40,64 @@ jobs:
 
   proofgate:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     defaults:
       run:
         working-directory: projects/proofgate
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: npm run evaluate
+
+  control-center:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    defaults:
+      run:
+        working-directory: projects/proofgate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --no-audit --no-fund
       - run: npm run check
-      - run: npm test
-      - run: npm run evaluate
+      - run: npm run build
+      - run: npm run demo:html
+      - run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofgate-review
+          retention-days: 14
+          path: |
+            projects/proofgate/dist/
+            projects/proofgate/package-lock.json
+
+  proofgate-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t proofgate:ci projects/proofgate
+      - name: Check the non-root production container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name proofgate -p 127.0.0.1:3100:3000 proofgate:ci
+          trap 'docker logs proofgate; docker rm -f proofgate' EXIT
+          test "$(docker exec proofgate id -u)" != 0
+          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3100/api/health
+          curl -fsS http://127.0.0.1:3100/ -o /tmp/proofgate.html
+          grep -Fq 'Release blocked' /tmp/proofgate.html

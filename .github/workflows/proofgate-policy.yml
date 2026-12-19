@@ -1,0 +1,34 @@
+name: ProofGate PR policy
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'qartheeq/qartheeq' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Evaluate committed metadata with the trusted base policy
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[0-9]+$ ]]
+          # Fetch objects only. Never check out, import or run proposed code.
+          git fetch --no-tags https://github.com/qartheeq/qartheeq.git "refs/pull/$NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD"
+          node projects/proofgate/scripts/inspect-pr.ts "$BASE" "$HEAD"

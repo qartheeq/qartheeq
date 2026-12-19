@@ -1,0 +1,54 @@
+name: Deploy ProofGate to Azure
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: proofgate-azure
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'qartheeq/qartheeq' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: proofgate-azure
+    env:
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      REGION: ${{ vars.AZURE_LOCATION }}
+      APP: ${{ vars.AZURE_CONTAINER_APP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate target and run policy tests
+        working-directory: projects/proofgate
+        run: |
+          set -euo pipefail
+          : "${RESOURCE_GROUP:?Set AZURE_RESOURCE_GROUP}" "${REGION:?Set AZURE_LOCATION}" "${APP:?Set AZURE_CONTAINER_APP}"
+          npm test
+          npm run evaluate
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Publish the tracked project and verify the HTTPS endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proofgate"
+          git archive HEAD:projects/proofgate | tar -x -C "$RUNNER_TEMP/proofgate"
+          az extension add --name containerapp --upgrade --only-show-errors
+          az group show --name "$RESOURCE_GROUP" --output none
+          az containerapp up --name "$APP" --resource-group "$RESOURCE_GROUP" \
+            --location "$REGION" --source "$RUNNER_TEMP/proofgate" \
+            --ingress external --target-port 3000 --output none
+          host=$(az containerapp show --name "$APP" --resource-group "$RESOURCE_GROUP" \
+            --query properties.configuration.ingress.fqdn --output tsv)
+          [[ "$host" == *.azurecontainerapps.io ]]
+          curl -fsS --retry 8 --retry-all-errors --max-time 30 "https://$host/api/health" | jq -e '.service=="proofgate" and .status=="ok"'
+          echo "[Open ProofGate](https://$host)" >> "$GITHUB_STEP_SUMMARY"

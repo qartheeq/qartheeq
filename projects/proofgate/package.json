@@ -1,6 +1,6 @@
 {
   "name": "proofgate-assurance-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,10 +12,29 @@
     "evaluate": "node src/evaluate.ts",
     "plan": "node src/cli.ts plan",
     "gate": "node src/cli.ts gate",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "prepareData": "node scripts/prepare.ts",
+    "dev": "npm run prepareData && next dev --webpack",
+    "build": "npm run prepareData && next build --webpack",
+    "start": "node .next/standalone/server.js",
+    "demo:html": "node scripts/portable.ts",
+    "test:ui": "node scripts/browser.mjs",
+    "test:core": "node --test test/cli.test.ts test/proofgate.test.ts",
+    "precheck": "node scripts/prepare.ts",
+    "postbuild": "node scripts/static.ts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.28.0",
+    "playwright": "1.58.2",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "lucide-react": "0.468.0",
+    "next": "16.5.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
