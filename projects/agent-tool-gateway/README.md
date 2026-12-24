@@ -30,8 +30,10 @@ flowchart LR
 - Explicit allowlist and strict parameter validation, before any operation.
 - Approval binds to actor, tool, target and desired state using a SHA-256 digest.
 - Approval expires and is single-use. Changing the ticket or requested status cannot reuse an approval.
+- Repeating the same active write proposal returns its original request ID and expiry. A call without an approval ID still only requests review.
+- The queue holds four active proposals by default. Queue access removes expired proposals, and execution consumes and removes the approval. A full queue rejects new distinct proposals while permitting reads and approved execution.
 - The approval capability is deliberately not exposed to the model as a tool.
-- Structured audit records capture decisions without arbitrary tool argument contents.
+- The audit view keeps the latest 200 decisions. It omits free-form actor and tool names and retains UUID-shaped request IDs for correlation.
 
 ## MCP transport experiment
 
@@ -58,6 +60,8 @@ The deterministic evaluation includes permitted reads, denied unknown tools, att
 
 ## Limitations and next steps
 
+Queue changes and synthetic ticket updates are synchronous within one process. Scanning the bounded queue keeps the implementation simple. Multiple replicas would need a shared transactional store that consumes an approval atomically and provides durable audit retention. See [Kubernetes API Priority and Fairness](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/) for the broader trade-off between bounding queued work and rejecting excess work.
+
 This is a synthetic single-process teaching lab. A production deployment must use authenticated identities, role-based authorization, durable transactions and approval storage, bounded input/rate limits, tamper-resistant audit records, separate authenticated approval channels, an official maintained MCP SDK, and protocol/security conformance tests. Expired approvals and audit data should have a retention policy. The fixed synthetic actor in the demo is not production authentication.
 
-Initial prototype generated with AI assistance; review, iterate and extend it before representing it as independently developed or production-ready.
+The initial prototype and approval lifecycle improvements were developed with AI assistance.

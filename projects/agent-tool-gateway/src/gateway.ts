@@ -3,10 +3,12 @@ import { randomUUID, createHash } from 'node:crypto';
 export type Ticket = { id: string; title: string; status: 'open' | 'resolved' };
 export type Update = { ticketId: string; status: Ticket['status'] };
 export type Audit = { at: number; actor: string; tool: string; decision: string; requestId?: string };
-type Pending = { actor: string; update: Update; digest: string; expiresAt: number; approved: boolean; used: boolean };
+type Pending = { actor: string; update: Update; digest: string; expiresAt: number; approved: boolean };
 type Decision = { decision: 'allowed' | 'denied' | 'approval_required'; reason?: string; ticket?: Ticket; requestId?: string; expiresAt?: number };
 
 const allowedId = /^T-[0-9]{3}$/;
+const approvalId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const auditLimit = 200;
 function plain(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -29,9 +31,14 @@ export class Gateway {
   private records: Audit[] = [];
   private now: () => number;
   private ttl: number;
-  constructor(options: { now?: () => number; ttlMs?: number } = {}) {
+  private maxPending: number;
+  constructor(options: { now?: () => number; ttlMs?: number; maxPending?: number } = {}) {
     this.now = options.now ?? Date.now;
     this.ttl = options.ttlMs ?? 60_000;
+    this.maxPending = options.maxPending ?? 4;
+    if (![this.ttl, this.maxPending].every(value => Number.isSafeInteger(value) && value > 0)) {
+      throw new RangeError('TTL and approval capacity must be positive integers');
+    }
   }
 
   call(actor: string, tool: string, args: unknown): Decision {
@@ -54,33 +61,48 @@ export class Gateway {
     if (!current) return this.deny(actor, tool, 'Ticket not found');
     const update: Update = { ticketId: args.ticketId, status: args.status };
     const fingerprint = digest(actor, update);
+    const now = this.now();
+    this.pruneExpired(now);
     if (Object.hasOwn(args, 'requestId')) {
       const requestId = args.requestId;
       if (typeof requestId !== 'string') return this.deny(actor, tool, 'Invalid approval ID');
       const record = this.pending.get(requestId);
-      if (!record || record.digest !== fingerprint || record.actor !== actor || !record.approved ||
-          record.used || record.expiresAt <= this.now()) return this.deny(actor, tool, 'Approval invalid, expired, unapproved or consumed', requestId);
-      record.used = true;
+      if (!record || record.digest !== fingerprint || record.actor !== actor || !record.approved) {
+        return this.deny(actor, tool, 'Approval invalid, expired, unapproved or consumed', requestId);
+      }
+      this.pending.delete(requestId);
       const ticket = { ...current, status: update.status };
       this.tickets.set(ticket.id, ticket);
       this.log(actor, tool, 'allowed', requestId);
       return { decision: 'allowed', ticket: { ...ticket }, requestId };
     }
+    // Share a review without extending its deadline or authorizing execution.
+    for (const [requestId, record] of this.pending) {
+      if (record.actor === actor && record.digest === fingerprint) {
+        this.log(actor, tool, 'approval_required', requestId);
+        return { decision: 'approval_required', requestId, expiresAt: record.expiresAt };
+      }
+    }
+    if (this.pending.size >= this.maxPending) {
+      return this.deny(actor, tool, 'Approval queue is full. Retry after an approved update executes or a proposal expires.');
+    }
     const requestId = randomUUID();
-    const expiresAt = this.now() + this.ttl;
-    this.pending.set(requestId, { actor, update, digest: fingerprint, expiresAt, approved: false, used: false });
+    const expiresAt = now + this.ttl;
+    this.pending.set(requestId, { actor, update, digest: fingerprint, expiresAt, approved: false });
     this.log(actor, tool, 'approval_required', requestId);
     return { decision: 'approval_required', requestId, expiresAt };
   }
 
   // Trusted host boundary. Not included in the model-facing MCP tool list.
   inspect(requestId: string) {
+    this.pruneExpired(this.now());
     const pending = this.pending.get(requestId);
     return pending ? { actor: pending.actor, update: { ...pending.update }, expiresAt: pending.expiresAt } : null;
   }
   approve(requestId: string, approver: string): boolean {
+    this.pruneExpired(this.now());
     const pending = this.pending.get(requestId);
-    if (approver !== 'human-reviewer' || !pending || pending.used || pending.approved || pending.expiresAt <= this.now()) {
+    if (approver !== 'human-reviewer' || !pending || pending.approved) {
       this.log(approver, 'approve', 'denied', requestId);
       return false;
     }
@@ -89,9 +111,18 @@ export class Gateway {
     return true;
   }
   audit(): Audit[] { return this.records.map(event => ({ ...event })); }
+  private pruneExpired(now: number) {
+    for (const [requestId, pending] of this.pending) {
+      if (pending.expiresAt <= now) this.pending.delete(requestId);
+    }
+  }
+
   private log(actor: string, tool: string, decision: string, requestId?: string) {
-    // Do not log arbitrary tool args or sensitive result data.
-    this.records.push({ at: this.now(), actor, tool, decision, ...(requestId ? { requestId } : {}) });
+    const actorLabel = actor === 'support-agent' || actor === 'human-reviewer' ? actor : 'unknown';
+    const toolLabel = tool === 'ticket_get' || tool === 'ticket_update' || tool === 'approve' ? tool : 'unknown';
+    const correlation = typeof requestId === 'string' && approvalId.test(requestId) ? { requestId } : {};
+    this.records.push({ at: this.now(), actor: actorLabel, tool: toolLabel, decision, ...correlation });
+    if (this.records.length > auditLimit) this.records.shift();
   }
   private deny(actor: string, tool: string, reason: string, id?: string): Decision {
     this.log(actor, tool, 'denied', id);

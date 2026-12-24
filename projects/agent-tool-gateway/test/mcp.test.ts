@@ -19,12 +19,14 @@ test('initialization, notification, tool discovery and denial responses',()=>{
   assert.equal(denied.isError,true);
 });
 test('stdio emits only JSON-RPC responses; reads and pending writes work',()=>{
-  const input=[init,initialized,req(2,'tools/list'),req(3,'tools/call',{name:'ticket_get',arguments:{ticketId:'T-101'}}),req(4,'tools/call',{name:'ticket_update',arguments:{ticketId:'T-101',status:'resolved'}})].join('\n')+'\n';
+  const proposal = {name:'ticket_update',arguments:{ticketId:'T-101',status:'resolved'}};
+  const input=[init,initialized,req(2,'tools/list'),req(3,'tools/call',{name:'ticket_get',arguments:{ticketId:'T-101'}}),req(4,'tools/call',proposal),req(5,'tools/call',proposal)].join('\n')+'\n';
   const run=spawnSync(process.execPath,['src/mcp.ts'],{input,encoding:'utf8'});
   assert.equal(run.status,0,run.stderr);
   const replies=run.stdout.trim().split('\n').map(line=>JSON.parse(line));
-  assert.equal(replies.length,4);
+  assert.equal(replies.length,5);
   assert.equal(replies[0].result.protocolVersion,'2025-11-25');
   assert.equal(JSON.parse(replies[2].result.content[0].text).decision,'allowed');
   assert.equal(JSON.parse(replies[3].result.content[0].text).decision,'approval_required');
+  assert.deepEqual(JSON.parse(replies[4].result.content[0].text), JSON.parse(replies[3].result.content[0].text));
 });
